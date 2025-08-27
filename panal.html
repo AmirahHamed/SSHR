@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notification Panel</title>
+  <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(180deg, #25304d, #5e2b75, #2a2453);
+      color: white;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .top-bar {
+      width: 90%;
+      display: flex;
+      justify-content: space-between;
+      padding: 20px;
+      font-size: 30px;
+    }
+
+    .top-bar i {
+      cursor: pointer;
+      position: relative;
+    }
+
+    #notification-count {
+      position: absolute;
+      top: -8px;
+      right: -10px;
+      background: red;
+      color: white;
+      font-size: 12px;
+      padding: 2px 6px;
+      border-radius: 50%;
+      display: none;
+    }
+
+    .notification-panel {
+      position: fixed;
+      top: 0;
+      right: -400px;
+      width: 350px;
+      height: 100%;
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(20px);
+      box-shadow: -2px 0 10px rgba(0,0,0,0.2);
+      transition: right 0.4s ease;
+      z-index: 9999;
+      overflow-y: auto;
+    }
+
+    .notification-panel.active {
+      right: 0;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px;
+      background: #007bff;
+      color: white;
+    }
+
+    .panel-body {
+      padding: 15px;
+    }
+
+    .notification-item {
+      border-bottom: 1px solid #ccc;
+      margin-bottom: 10px;
+      padding-bottom: 10px;
+    }
+
+    .notification-item span {
+      font-size: 12px;
+      color: #888;
+    }
+
+    #clear-btn {
+      background: transparent;
+      border: 1px solid white;
+      color: white;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <i class="fas fa-bell" id="bell-icon">
+      <span id="notification-count">0</span>
+    </i>
+  </div>
+
+  <div class="notification-panel" id="notification-panel">
+    <div class="panel-header">
+      <span>Notifications</span>
+      <button id="clear-btn">Clear All</button>
+    </div>
+    <div class="panel-body" id="notification-list">
+      <!-- Notifications will be loaded here -->
+    </div>
+  </div>
+
+  <script>
+    const bellIcon = document.getElementById("bell-icon");
+    const notificationPanel = document.getElementById("notification-panel");
+
+    bellIcon.addEventListener("click", () => {
+      notificationPanel.classList.toggle("active");
+
+      if (notificationPanel.classList.contains("active")) {
+        fetch('get_notifications.php')
+          .then(response => response.json())
+          .then(data => {
+            const list = document.getElementById("notification-list");
+            list.innerHTML = "";
+
+            if (data.length === 0) {
+              list.innerHTML = "<p>No notifications found.</p>";
+            } else {
+              data.forEach(item => {
+                const div = document.createElement("div");
+                div.className = "notification-item";
+                div.innerHTML = `<strong>${item.title}</strong><br><span>${item.created_at}</span>`;
+                list.appendChild(div);
+              });
+            }
+            updateNotificationCount();
+          });
+      }
+    });
+
+    function updateNotificationCount() {
+      fetch('count_notifications.php')
+        .then(response => response.text())
+        .then(count => {
+          const countElement = document.getElementById('notification-count');
+          if (parseInt(count) > 0) {
+            countElement.textContent = count;
+            countElement.style.display = 'inline-block';
+          } else {
+            countElement.style.display = 'none';
+          }
+        });
+    }
+
+    updateNotificationCount();
+
+    document.getElementById("clear-btn").addEventListener("click", () => {
+      fetch('clear_notifications.php', { method: 'POST' })
+        .then(response => response.text())
+        .then(res => {
+          document.getElementById("notification-list").innerHTML = '<p>All notifications cleared.</p>';
+          updateNotificationCount();
+        });
+    });
+  </script>
+</body>
+</html>
